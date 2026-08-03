@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colombia Onboarding v0.2 — Review Pipeline Tracker</title>
+<style>
+:root {
+  --a: #1a5276; --v: #1d6a4a; --f: #6c3483; --t: #b07800;
+  --brand: #0a2540; --blue: #1466b0;
+  --ink: #1a1a1a; --mid: #4a4a4a; --light: #888;
+  --rule: #e2e2e2; --bg: #f2f3f5;
+  --green: #1f9d55; --amber: #dda800; --red: #e0483e; --grey: #9aa1a8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px; color: var(--ink); background: var(--bg); line-height: 1.5;
+  padding-bottom: 60px;
+}
+.header { background: var(--brand); color: #fff; padding: 32px 32px 26px; }
+.header-inner { max-width: 1320px; margin: 0 auto; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.45); margin-bottom: 10px; }
+.title { font-size: 26px; font-weight: 700; letter-spacing: -.3px; margin-bottom: 14px; }
+.meta-row { display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; }
+.pill { padding: 3px 11px; border-radius: 20px; font-weight: 600; background: rgba(255,255,255,.1); color: rgba(255,255,255,.75); }
+
+.page { max-width: 1320px; margin: 0 auto; padding: 28px 32px 0; }
+
+.summary-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.sum-card { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; border-top: 4px solid var(--stage-color); }
+.sum-stage { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--stage-color); margin-bottom: 6px; }
+.sum-owner { font-size: 11px; color: var(--light); margin-bottom: 10px; }
+.sum-track { height: 6px; border-radius: 3px; background: #eee; overflow: hidden; margin-bottom: 6px; }
+.sum-fill { height: 100%; background: var(--stage-color); border-radius: 3px; transition: width .3s; }
+.sum-count { font-size: 12px; color: var(--mid); font-weight: 600; }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; margin-bottom: 20px; }
+.toolbar input[type="text"], .toolbar select {
+  font-family: inherit; font-size: 12.5px; border: 1px solid var(--rule); border-radius: 6px;
+  padding: 7px 10px; color: var(--ink); background: #fafafa;
+}
+.toolbar input[type="text"] { flex: 1; min-width: 180px; }
+.toolbar select { min-width: 140px; }
+.toolbar .btn {
+  font-family: inherit; font-size: 12px; font-weight: 700; border: 1px solid var(--rule);
+  background: #fff; border-radius: 6px; padding: 7px 12px; cursor: pointer; color: var(--mid);
+}
+.toolbar .btn:hover { background: #f5f5f5; }
+.toolbar .result-count { font-size: 11.5px; color: var(--light); white-space: nowrap; }
+
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; align-items: start; }
+.column {
+  background: #fff; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 120px;
+}
+.column.dragover { outline: 2px dashed var(--stage-color); outline-offset: -2px; background: #fafdff; }
+.col-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--rule); border-top: 4px solid var(--stage-color); }
+.col-stage { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--stage-color); margin-bottom: 3px; }
+.col-owner { font-size: 11px; color: var(--light); }
+.col-body { padding: 10px; flex: 1; }
+
+.task {
+  background: #fbfbfc; border: 1px solid #ececec; border-radius: 8px; padding: 10px 11px;
+  margin-bottom: 9px; cursor: grab; transition: box-shadow .15s, transform .15s;
+}
+.task:active { cursor: grabbing; }
+.task.dragging { opacity: .35; }
+.task-id-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.task-id { font-size: 9.5px; font-weight: 700; color: var(--light); letter-spacing: .04em; }
+.task-del { border: none; background: none; color: #ccc; font-size: 13px; cursor: pointer; line-height: 1; padding: 2px 4px; }
+.task-del:hover { color: var(--red); }
+.task-title {
+  font-size: 12.5px; color: var(--ink); line-height: 1.4; margin-bottom: 7px;
+  padding: 3px 5px; border-radius: 4px; border: 1px solid transparent; outline: none;
+}
+.task-title:hover, .task-title:focus { border-color: var(--rule); background: #fff; }
+.task-row { display: flex; gap: 5px; margin-bottom: 5px; align-items: center; }
+.task-row label { font-size: 9px; color: var(--light); width: 30px; flex-shrink: 0; text-transform: uppercase; letter-spacing: .03em; }
+.task-owner, .task-due {
+  font-family: inherit; font-size: 11px; border: 1px solid transparent; border-radius: 4px;
+  padding: 3px 5px; background: transparent; color: var(--mid); flex: 1; min-width: 0;
+}
+.task-owner:hover, .task-owner:focus, .task-due:hover, .task-due:focus { border-color: var(--rule); background: #fff; }
+.task-notes {
+  width: 100%; font-family: inherit; font-size: 11px; color: var(--mid); border: 1px solid transparent;
+  border-radius: 4px; padding: 4px 5px; resize: vertical; min-height: 26px; background: transparent;
+}
+.task-notes:hover, .task-notes:focus { border-color: var(--rule); background: #fff; }
+.task-notes::placeholder { color: #bbb; }
+.task-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.status-btn {
+  font-size: 10px; font-weight: 700; border: none; border-radius: 20px; padding: 4px 10px;
+  cursor: pointer; text-transform: uppercase; letter-spacing: .03em; font-family: inherit;
+}
+.status-ns { background: #f0f0f0; color: #666; }
+.status-ip { background: #dce9f8; color: var(--blue); }
+.status-bl { background: #fbe0de; color: var(--red); }
+.status-dn { background: #d5f0dd; color: var(--green); }
+.task-ref { font-size: 9.5px; color: var(--light); }
+
+.add-task-btn {
+  width: 100%; margin-top: 2px; border: 1px dashed #ccc; background: none; border-radius: 6px;
+  padding: 8px; font-size: 11.5px; color: var(--light); cursor: pointer; font-family: inherit;
+}
+.add-task-btn:hover { background: #f5f5f5; color: var(--mid); }
+
+.empty-note { font-size: 11.5px; color: #bbb; text-align: center; padding: 16px 8px; }
+
+.questions { margin-top: 28px; background: #fffbe6; border: 1px solid #dda800; border-radius: 10px; padding: 18px 20px; }
+.questions h3 { font-size: 13px; color: #5a4000; margin-bottom: 10px; }
+.q-item { font-size: 12.5px; color: #5a4000; padding: 7px 0; border-bottom: 1px solid rgba(221,168,0,.25); }
+.q-item:last-child { border-bottom: none; }
+.q-item b { display: inline-block; margin-right: 6px; }
+
+.footer { max-width: 1320px; margin: 32px auto 0; padding: 16px 32px; border-top: 1px solid var(--rule); font-size: 11px; color: #999; display: flex; justify-content: space-between; }
+
+.pill-live { background: rgba(31,157,85,.25); color: #b9f0cf; }
+.pill-local { background: rgba(224,72,62,.22); color: #ffc9c4; }
+
+.setup-banner {
+  background: #fff7e0; border: 1px solid var(--amber); border-radius: 10px; padding: 16px 20px;
+  margin-bottom: 20px; font-size: 12.5px; color: #5a4000; line-height: 1.7;
+}
+.setup-banner h4 { font-size: 13px; margin-bottom: 8px; }
+.setup-banner code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 3px; font-size: 11.5px; }
+.setup-banner ol { margin: 6px 0 0 18px; }
+.setup-banner a { color: #8a6400; }
+
+@media (max-width: 1000px) {
+  .board, .summary-bar { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .board, .summary-bar { grid-template-columns: 1fr; }
+  .header, .page, .footer { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="eyebrow">Zero Markets · Colombia Onboarding · LatAm Review</div>
+    <div class="title">Review Pipeline Tracker — v0.2 → Build Spec</div>
+    <div class="meta-row">
+      <span class="pill">Project Drivers: Kevin & Nikki</span>
+      <span class="pill">Timeline: 3 Aug – 4 Sep 2026</span>
+      <span class="pill">Team → Compliance → Product → Tech</span>
+      <span class="pill">Source: Colombia Onboarding v0.2, 30 July 2026</span>
+      <span class="pill" id="last-updated">Not yet edited</span>
+      <span class="pill" id="sync-status">⚪ Checking sync…</span>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="setup-banner" id="setup-banner" style="display:none">
+    <h4>🔌 Not connected to shared sync yet — edits only save to this browser</h4>
+    To make edits appear live on everyone's screen, connect a free Firebase project:
+    <ol>
+      <li>Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a>, sign in, click <b>Add project</b>, give it any name, finish creation.</li>
+      <li>Left sidebar → <b>Build → Firestore Database → Create database</b> → Start in <b>test mode</b> → pick a region → Enable.</li>
+      <li>Project Overview page → click the <b>&lt;/&gt;</b> (web) icon → register an app (any nickname) → copy the <code>firebaseConfig</code> object it shows you.</li>
+      <li>Open this file's HTML source, find <code>const FIREBASE_CONFIG = {</code> near the top of the script, and paste your values in.</li>
+      <li>Save, re-open this page, re-host it (e.g. push to GitHub Pages) — the banner disappears once connected.</li>
+    </ol>
+  </div>
+
+  <div class="summary-bar" id="summary-bar"></div>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search title, owner, notes, screen ref…">
+    <select id="filter-owner"><option value="">All owners</option></select>
+    <select id="filter-status">
+      <option value="">All statuses</option>
+      <option value="ns">Not started</option>
+      <option value="ip">In progress</option>
+      <option value="bl">Blocked</option>
+      <option value="dn">Done</option>
+    </select>
+    <span class="result-count" id="result-count"></span>
+    <button class="btn" id="reset-btn">Reset to defaults</button>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="questions">
+    <h3>👋 Open questions carried from v0.2 (resolve in Stage 1 — Team)</h3>
+    <div class="q-item"><b>Q1 —</b> Does the 12-screen sequence feel right for a Colombian user? Anything out of order or redundant?</div>
+    <div class="q-item"><b>Q2 —</b> Deposit method order: Bre-B → PSE → Nequi. Correct? Anything missing?</div>
+    <div class="q-item"><b>Q3 —</b> Cédula shortcut (type number → selfie only) — does this feel natural, or do users expect to always photograph it?</div>
+    <div class="q-item"><b>Q4 —</b> Minimum deposit + suggested amounts: competitive vs. Exness/XM? COP or USD display?</div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <span>Colombia Onboarding · Review Pipeline Tracker</span>
+  <span>Internal working document — drag cards, edit fields, filter above.</span>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+// ── SHARED SYNC SETUP ──────────────────────────────────────────────────
+// Paste your Firebase project config here (see the yellow setup banner
+// on the page for step-by-step instructions). Until this is filled in,
+// the page falls back to saving only in this browser (localStorage).
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDKFIyUerEOTBd4ZdgZHUlS6oV-7QWGvG8",
+  authDomain: "onboarding-38d2b.firebaseapp.com",
+  projectId: "onboarding-38d2b",
+  storageBucket: "onboarding-38d2b.firebasestorage.app",
+  messagingSenderId: "621953204233",
+  appId: "1:621953204233:web:6878394368074a5d3d78d8",
+};
+
+const IS_CONFIGURED = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
+let docRef = null;
+if (IS_CONFIGURED) {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    docRef = firebase.firestore().collection("trackers").doc("colombia-onboarding");
+  } catch (e) {
+    console.error("Firebase init failed, falling back to local-only mode:", e);
+    docRef = null;
+  }
+}
+
+const STAGES = [
+  { key: "team", name: "① Team", owner: "Fabio & Carlos", color: "#1a5276" },
+  { key: "compliance", name: "② Compliance", owner: "Nichole", color: "#1d6a4a" },
+  { key: "product", name: "③ Product", owner: "Froggen", color: "#6c3483" },
+  { key: "tech", name: "④ Tech", owner: "Charko", color: "#b07800" },
+];
+
+const DEFAULT_TASKS = [
+  { id: "1", stage: "team", title: "Review v0.2, answer Q1–Q4, publish v0.3", owner: "Fabio & Carlos", ref: "All screens / Q1–Q4", status: "ns", due: "2026-08-07",
+    notes: "Sequence, deposit-method order, cédula shortcut, min deposit & currency display. Starts Mon 3 Aug." },
+  { id: "2", stage: "compliance", title: "Compliance review of v0.3, publish v0.4", owner: "Nichole", ref: "S4, S6–S10", status: "ns", due: "2026-08-07",
+    notes: "Sumsub cédula check, under-18 stop, AML fields, USD 10K limit, legal docs, WhatsApp/SMS consent. Runs parallel with Team, starts Mon 3 Aug." },
+  { id: "3", stage: "product", title: "Reconcile feedback, confirm KPI & scope, publish v0.5 / Build Spec v1.0", owner: "Froggen", ref: "All screens", status: "ns", due: "2026-08-21",
+    notes: "Resolve Team vs. Compliance conflicts, confirm launch KPI, finalize release scope. Starts Mon 10 Aug." },
+  { id: "4", stage: "tech", title: "Estimate, build, and QA against Build Spec v1.0", owner: "Charko", ref: "S1–S12", status: "ns", due: "2026-09-04",
+    notes: "12-screen flow, Sumsub integration, Bre-B/PSE/Nequi, notifications, portal handoff; amendments loop back to Product. Starts Mon 24 Aug." },
+];
+
+const STATUS_CYCLE = ["ns", "ip", "bl", "dn"];
+const STATUS_LABEL = { ns: "Not started", ip: "In progress", bl: "Blocked", dn: "Done" };
+const STORE_KEY = "colombia-review-tracker-v5";
+const NAME_KEY = "colombia-review-tracker-reviewer-name";
+
+let reviewerName = localStorage.getItem(NAME_KEY) || "";
+if (!reviewerName) {
+  reviewerName = (prompt("Your name (shown next to your edits):") || "").trim();
+  if (reviewerName) localStorage.setItem(NAME_KEY, reviewerName);
+}
+
+function loadTasksLocal() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return DEFAULT_TASKS.map(t => ({ ...t }));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_TASKS.map(t => ({ ...t }));
+    return parsed;
+  } catch (e) { return DEFAULT_TASKS.map(t => ({ ...t })); }
+}
+
+function setLastUpdated(ts, by) {
+  const el = document.getElementById("last-updated");
+  const when = ts ? new Date(ts).toLocaleString() : new Date().toLocaleString();
+  el.textContent = by ? `Last edited by ${by}, ${when}` : `Last edited ${when}`;
+}
+
+function setSyncStatus(live) {
+  const el = document.getElementById("sync-status");
+  const banner = document.getElementById("setup-banner");
+  if (live) {
+    el.textContent = "🟢 Live sync — everyone sees updates";
+    el.className = "pill pill-live";
+    banner.style.display = "none";
+  } else {
+    el.textContent = "⚪ Local only, this browser";
+    el.className = "pill pill-local";
+    banner.style.display = IS_CONFIGURED ? "none" : "block";
+  }
+}
+
+// Guard against saveTasks() re-triggering its own onSnapshot in a loop —
+// harmless either way since it's idempotent, but this keeps renders tidy.
+let applyingRemote = false;
+
+function saveTasks() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(tasks));
+  if (docRef && !applyingRemote) {
+    const updatedAt = Date.now();
+    docRef.set({ tasks, updatedAt, updatedBy: reviewerName || "someone" }, { merge: true })
+      .catch(e => console.error("Sync write failed, saved locally only:", e));
+  } else {
+    setLastUpdated(Date.now(), reviewerName);
+  }
+}
+
+let tasks = loadTasksLocal();
+let draggingId = null;
+
+function findTask(id) { return tasks.find(t => t.id === id); }
+
+function cycleStatus(id) {
+  const t = findTask(id);
+  t.status = STATUS_CYCLE[(STATUS_CYCLE.indexOf(t.status) + 1) % STATUS_CYCLE.length];
+  saveTasks();
+  render();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  render();
+}
+
+function addTask(stageKey) {
+  const stage = STAGES.find(s => s.key === stageKey);
+  const id = "custom-" + Date.now();
+  tasks.push({ id, stage: stageKey, title: "New task — click to edit", owner: stage.owner, ref: "", status: "ns", due: "", notes: "" });
+  saveTasks();
+  render();
+  const el = document.querySelector(`[data-title-id="${id}"]`);
+  if (el) { el.focus(); document.execCommand("selectAll", false, null); }
+}
+
+function populateOwnerFilter() {
+  const sel = document.getElementById("filter-owner");
+  const current = sel.value;
+  const owners = [...new Set(tasks.map(t => t.owner).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All owners</option>' + owners.map(o => `<option value="${o}">${o}</option>`).join("");
+  sel.value = owners.includes(current) ? current : "";
+}
+
+function matchesFilters(t) {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const owner = document.getElementById("filter-owner").value;
+  const status = document.getElementById("filter-status").value;
+  if (owner && t.owner !== owner) return false;
+  if (status && t.status !== status) return false;
+  if (q) {
+    const hay = (t.title + " " + t.owner + " " + t.notes + " " + t.ref + " " + t.id).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function render() {
+  populateOwnerFilter();
+
+  const board = document.getElementById("board");
+  const summary = document.getElementById("summary-bar");
+  board.innerHTML = "";
+  summary.innerHTML = "";
+
+  let totalShown = 0;
+
+  STAGES.forEach(st => {
+    const allInStage = tasks.filter(t => t.stage === st.key);
+    const done = allInStage.filter(t => t.status === "dn").length;
+    const pct = allInStage.length ? Math.round((done / allInStage.length) * 100) : 0;
+
+    const sumCard = document.createElement("div");
+    sumCard.className = "sum-card";
+    sumCard.style.setProperty("--stage-color", st.color);
+    sumCard.innerHTML = `
+      <div class="sum-stage">${st.name}</div>
+      <div class="sum-owner">${st.owner}</div>
+      <div class="sum-track"><div class="sum-fill" style="width:${pct}%"></div></div>
+      <div class="sum-count">${done} / ${allInStage.length} done (${pct}%)</div>
+    `;
+    summary.appendChild(sumCard);
+
+    const shown = allInStage.filter(matchesFilters);
+    totalShown += shown.length;
+
+    const col = document.createElement("div");
+    col.className = "column";
+    col.style.setProperty("--stage-color", st.color);
+    col.dataset.stage = st.key;
+    col.innerHTML = `
+      <div class="col-head">
+        <div class="col-stage">${st.name}</div>
+        <div class="col-owner">${st.owner}</div>
+      </div>
+      <div class="col-body"></div>
+    `;
+    const body = col.querySelector(".col-body");
+
+    if (!shown.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-note";
+      empty.textContent = allInStage.length ? "No matching tasks" : "No tasks — add one below";
+      body.appendChild(empty);
+    }
+
+    shown.forEach(t => {
+      const div = document.createElement("div");
+      div.className = "task";
+      div.draggable = true;
+      div.dataset.id = t.id;
+      div.innerHTML = `
+        <div class="task-id-row">
+          <span class="task-id">${t.id}</span>
+          <button class="task-del" title="Delete task" data-del="${t.id}">✕</button>
+        </div>
+        <div class="task-title" contenteditable="true" data-title-id="${t.id}">${t.title}</div>
+        <div class="task-row">
+          <label>Owner</label>
+          <input class="task-owner" data-owner-id="${t.id}" value="${t.owner}">
+        </div>
+        <div class="task-row">
+          <label>Due</label>
+          <input type="date" class="task-due" data-due-id="${t.id}" value="${t.due}">
+        </div>
+        <textarea class="task-notes" placeholder="Notes…" data-notes-id="${t.id}">${t.notes}</textarea>
+        <div class="task-foot">
+          <button class="status-btn status-${t.status}" data-status-id="${t.id}">${STATUS_LABEL[t.status]}</button>
+          <span class="task-ref">${t.ref}</span>
+        </div>
+      `;
+      body.appendChild(div);
+    });
+
+    const addBtn = document.createElement("button");
+    addBtn.className = "add-task-btn";
+    addBtn.textContent = "+ Add task";
+    addBtn.addEventListener("click", () => addTask(st.key));
+    body.appendChild(addBtn);
+
+    board.appendChild(col);
+  });
+
+  document.getElementById("result-count").textContent = totalShown + " task" + (totalShown === 1 ? "" : "s") + " shown";
+
+  wireEvents();
+}
+
+function wireEvents() {
+  document.querySelectorAll(".status-btn").forEach(btn => {
+    btn.addEventListener("click", () => cycleStatus(btn.dataset.statusId));
+  });
+  document.querySelectorAll(".task-del").forEach(btn => {
+    btn.addEventListener("click", () => deleteTask(btn.dataset.del));
+  });
+  document.querySelectorAll(".task-title").forEach(el => {
+    el.addEventListener("blur", () => {
+      const t = findTask(el.dataset.titleId);
+      t.title = el.textContent.trim() || "Untitled task";
+      saveTasks();
+    });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+  });
+  document.querySelectorAll(".task-owner").forEach(el => {
+    el.addEventListener("change", () => {
+      const t = findTask(el.dataset.ownerId);
+      t.owner = el.value.trim();
+      saveTasks();
+      render();
+    });
+  });
+  document.querySelectorAll(".task-due").forEach(el => {
+    el.addEventListener("change", () => {
+      const t = findTask(el.dataset.dueId);
+      t.due = el.value;
+      saveTasks();
+    });
+  });
+  document.querySelectorAll(".task-notes").forEach(el => {
+    el.addEventListener("blur", () => {
+      const t = findTask(el.dataset.notesId);
+      t.notes = el.value;
+      saveTasks();
+    });
+  });
+
+  // Drag and drop
+  document.querySelectorAll(".task").forEach(card => {
+    card.addEventListener("dragstart", () => {
+      draggingId = card.dataset.id;
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("dragging");
+      draggingId = null;
+    });
+  });
+  document.querySelectorAll(".column").forEach(col => {
+    col.addEventListener("dragover", e => {
+      e.preventDefault();
+      col.classList.add("dragover");
+    });
+    col.addEventListener("dragleave", () => col.classList.remove("dragover"));
+    col.addEventListener("drop", e => {
+      e.preventDefault();
+      col.classList.remove("dragover");
+      if (!draggingId) return;
+      const t = findTask(draggingId);
+      if (t && t.stage !== col.dataset.stage) {
+        t.stage = col.dataset.stage;
+        saveTasks();
+        render();
+      }
+    });
+  });
+}
+
+document.getElementById("search").addEventListener("input", render);
+document.getElementById("filter-owner").addEventListener("change", render);
+document.getElementById("filter-status").addEventListener("change", render);
+document.getElementById("reset-btn").addEventListener("click", () => {
+  const scope = docRef ? "for everyone (shared sync)" : "in this browser";
+  if (confirm(`Reset all tasks to the original defaults ${scope}?`)) {
+    tasks = DEFAULT_TASKS.map(t => ({ ...t }));
+    saveTasks();
+    render();
+  }
+});
+
+// ── INIT: subscribe to shared doc if configured, else render local data ──
+if (docRef) {
+  setSyncStatus(true);
+  docRef.onSnapshot(
+    snap => {
+      if (snap.exists && Array.isArray(snap.data().tasks) && snap.data().tasks.length) {
+        applyingRemote = true;
+        tasks = snap.data().tasks;
+        setLastUpdated(snap.data().updatedAt, snap.data().updatedBy);
+        applyingRemote = false;
+      } else {
+        // First run — seed the shared doc with the defaults.
+        docRef.set({ tasks, updatedAt: Date.now(), updatedBy: reviewerName || "someone" });
+      }
+      render();
+    },
+    err => {
+      console.error("Sync connection failed, falling back to local-only mode:", err);
+      docRef = null;
+      setSyncStatus(false);
+      render();
+    }
+  );
+} else {
+  setSyncStatus(false);
+  setLastUpdated(null, null);
+  document.getElementById("last-updated").textContent = "Not yet edited";
+  render();
+}
+</script>
+
+</body>
+</html>
